@@ -6,8 +6,8 @@ rng(10)
 source_radius = 0.05;
 kernel_bandwidth = 0.08; 
 factor=2;
-%tag = '_no_scaling';
-tag = '_scaling';
+tag = '_no_scaling';
+%tag = '_scaling';
 
 num_samples_background = 10000; % 3000
 num_samples_grid = [100, 200, 500, 1000, 2000, 4000, 6000, 8000, 12000, 16000];

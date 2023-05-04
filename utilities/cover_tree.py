@@ -18,17 +18,38 @@ def _dist(p1, p2):
     """
     return np.sqrt(np.sum((p1-p2)**2, axis=0))
 
-def build_epsilon_covers(data):
+def build_covertree(data, special_indices=None):
+    indices = np.random.choice(np.arange(0, len(data)), size=int(len(data) * 0.1), replace=False)
+    init_radius = 2 * estimate_span(data[indices, :])
+    print("init_radius: ", init_radius)
+    covertree = BasicCoverTree(init_radius)
+    indices = np.random.permutation(np.arange(0, len(data)))
+
+    if not special_indices is None:
+        indices = np.concatenate((special_indices, indices))
+
+    for counter, idx in enumerate(indices):
+        x = data[idx]
+        if counter % 10000 == 0:
+            print(f'number of processed points = {counter}')
+        covertree.insert([x, idx])
+    return covertree
+
+def build_epsilon_covers(data, special_indices=None):
     indices = np.random.choice(np.arange(0, len(data)), size=int(len(data)*0.1), replace=False)
     init_radius = 2 * estimate_span(data[indices, :])
-    print("init_radius")
+    print("init_radius: ", init_radius)
     epsilon_cover_factory = BasicCoverTree(init_radius)
     indices = np.random.permutation(np.arange(0, len(data)))
-    for i in indices:
-        x = data[i]
-        if i % 10000 == 0:
-            print(f'i = {i}')
-        epsilon_cover_factory.insert([x, i])
+
+    if not special_indices is None:
+        indices = np.concatenate((special_indices, indices))
+
+    for counter, idx in enumerate(indices):
+        x = data[idx]
+        if counter % 10000 == 0:
+            print(f'number of processed points = {counter}')
+        epsilon_cover_factory.insert([x, idx])
 
     centers_dict = epsilon_cover_factory.get_centers()
     indices_dict = epsilon_cover_factory.get_indices()
@@ -107,6 +128,7 @@ class BasicCoverTree():
         self.indices = {}
         self.centers = {}
         self.densities = {}
+        self.time_density_estimation = {}
         self.roots = []
         self.tree_depth = 0
         return
@@ -137,6 +159,8 @@ class BasicCoverTree():
             num_batches = int(np.ceil(n*num_centers/self.max_memory))
             batch_size = int(n/num_batches)
             self.densities[lvl] = np.zeros(len(centers[lvl]))
+
+            start_time = perf_counter()
             for j in range(0, num_batches):
                 if j == 0 or j % int(np.ceil(num_batches*0.2)) == 0:
                     print(f'batch number {j}/{num_batches} num_centers {num_centers}')
@@ -151,6 +175,7 @@ class BasicCoverTree():
                 for center_idx in range(0, len(centers[lvl])):
                     self.densities[lvl][center_idx] += np.sum(index_closest_center==center_idx)
             self.densities[lvl] = self.densities[lvl]/n
+            self.time_density_estimation[lvl] = perf_counter() - start_time
 
     def estimate_densities_simple(self, x):
         n = len(x)
@@ -253,6 +278,9 @@ class BasicCoverTree():
     def get_densities(self, lvl=None):
         return self.densities
 
+    def get_time_density_estimation(self):
+        return self.time_density_estimation
+
     def get_indices(self, lvl=None):
         return self.indices
 
@@ -267,6 +295,11 @@ class BasicCoverTree():
 
     def get_radius(self, lvl):
         return self.init_radius/(2**(lvl-1))
+
+    def clear_densities(self):
+        self.densities = {}
+    def clear_time_density_estimation(self):
+        self.time_density_estimation = {}
 
     def clear(self):
         """Clears the cover-tree"""

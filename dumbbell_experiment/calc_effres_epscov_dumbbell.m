@@ -1,32 +1,29 @@
 clear all;
 close all;
 clc;
-mkdir 'Results' 'dim2'
-mkdir 'Results' 'dim3'
+mkdir 'Results' 
 rng(3);
 
-dim = 3;
-%tag = '_uniform_scaling';
-tag = '_density_scaling';
+dsphere = 3;
+dplane = 1;
+tag = '_uniform_scaling';
+%tag = '_density_scaling';
 
-if dim == 2
-    levels = [7, 8, 9, 10, 11, 12, 13, 14];
-    source_radius = 0.1;
-    kernel_bandwidth = 0.1;
-    point_i = 0.2;
-    point_j = 0.6;
-    point_k = 0.8;
-elseif dim == 3
-    levels = [5, 6, 7, 8];
-    source_radius = 0.2;
-    kernel_bandwidth = 0.2;
-    point_i = [0.2, 0.5];
-    point_j = [0.6, 0.5];
-    point_k = [0.8, 0.5];
-end
+levels = [10, 11, 12, 13];
+kernel_bandwidths = [0.4, 0.3, 0.3, 0.3];
+source_radius = 0.15;
+
+point_i = [0,0,0];
+point_j = [-0.3, -0.3, -0.3];
+point_k = [3,0,0];
+%point_i = [0.9, 0, 0];
+%point_j = [-0.4, -0.4, -0.4];
+%dist_ij = norm(point_i-point_j, 2);
+%point_k = zeros(1, 3);
+%point_k(1) = point_i(1) + dist_ij;
+
 num_lvls = length(levels);
-
-save_metadata(source_radius, kernel_bandwidth, dim)
+save_metadata(source_radius, kernel_bandwidths)
 
 d_i_array = zeros(1, num_lvls);
 d_j_array = zeros(1, num_lvls);
@@ -45,22 +42,44 @@ idx_j = 2;
 idx_k = 3; 
 num_samples_grid = zeros(1, num_lvls);
 for i = 1:num_lvls
+    kernel_bandwidth = kernel_bandwidths(i);
     tic
     lvl = levels(i);
-    swissRollData=load(append('Data/swissRoll', num2str(dim), 'D_lvl', num2str(lvl), '.mat'));
-    swissRoll = swissRollData.centers;
-    densities = swissRollData.densities;
-    %indices = swissRollData.indices;
-    num_samples_grid(i) = length(swissRoll);
+    disp('lvl')
+    disp(lvl)
+    dumbbellData=load(append('Data/dumbbell_Dsphere', num2str(dsphere), ...
+        '_Dplane', num2str(dplane), '_lvl', num2str(lvl), '.mat'));
+    dumbbell = dumbbellData.centers;
     
-    source = swissRoll(idx_i, :);
-    sink_j = swissRoll(idx_j, :);
-    sink_k = swissRoll(idx_k, :);
+    figure()
+    title(append('lvl', num2str(lvl)))
+    scatter3(dumbbell(:, 1), dumbbell(:, 2), dumbbell(:, 3))
+    
+    
+    densities = dumbbellData.densities;
+    num_samples_grid(i) = length(dumbbell);
+    
+    disp(length(dumbbell))
+    
+    source = dumbbell(idx_i, :);
+    sink_j = dumbbell(idx_j, :);
+    sink_k = dumbbell(idx_k, :);
+    
+    num_corrected_densities = 0;
+    for j = 1:length(densities)
+       if densities(j) == 0
+           num_corrected_densities = num_corrected_densities + 1;
+          % In case epsilon cover has not properly estimated densities
+          densities(j) = 1/num_samples_grid(i);
+       end
+    end
+    disp("num_corrected_densities")
+    disp(num_corrected_densities)
     
     if strcmp(tag, '_uniform_scaling')
        densities = 1/num_samples_grid(i)*ones(1, length(densities)); 
     end
-	[L, W] = laplacian(swissRoll, densities, kernel_bandwidth);
+	[L, W] = laplacian(dumbbell, densities, kernel_bandwidth);
 
 	% Get degrees of nodes
 	d = sum(W, 2);
@@ -76,20 +95,16 @@ for i = 1:num_lvls
 	er_ik_array(i) = rik;
     
 	% Calc effective resistance between sets
-	indices_i = find_indices(swissRoll, source, source_radius);
+	indices_i = find_indices(dumbbell, source, source_radius);
 	indices_i = indices_i{1};
     
-	indices_j = find_indices(swissRoll, sink_j, source_radius);
+	indices_j = find_indices(dumbbell, sink_j, source_radius);
 	indices_j = indices_j{1};
     
-	indices_k = find_indices(swissRoll, sink_k, source_radius);
+	indices_k = find_indices(dumbbell, sink_k, source_radius);
 	indices_k = indices_k{1};
 
 	% Get degrees of region nodes
-	%ds_i_array(i) = sum(d(indices_i));
-	%ds_j_array(i) = sum(d(indices_j));
-	%ds_k_array(i) = sum(d(indices_k));
-    
     ds_i_array(i) = sum(L(indices_i, indices_i), 'all');
     ds_j_array(i) = sum(L(indices_j, indices_j), 'all');
     ds_k_array(i) = sum(L(indices_k, indices_k), 'all');
@@ -103,19 +118,19 @@ end
 
 % Save data
 inquiery_points = [source; sink_j; sink_k];
-csvwrite(append('Results/dim', num2str(dim), '/inquiery_points', '.txt'), inquiery_points);
-csvwrite(append('Results', '/dim', num2str(dim), '/num_samples_grid', tag, '.txt'), num_samples_grid);
+csvwrite(append('Results', '/inquiery_points', '.txt'), inquiery_points);
+csvwrite(append('Results', '/num_samples_grid', tag, '.txt'), num_samples_grid);
 
 results_er = [er_ij_array; er_ik_array];
-csvwrite(append('Results/dim', num2str(dim), '/er', tag, '.txt'), results_er);
+csvwrite(append('Results', '/er', tag, '.txt'), results_er);
 
 results_ers = [ers_ij_array; ers_ik_array];
-csvwrite(append('Results/dim', num2str(dim), '/ers', tag, '.txt'), results_ers);
+csvwrite(append('Results',  '/ers', tag, '.txt'), results_ers);
 
 node_degrees = [d_i_array; d_j_array; d_k_array];
 node_degrees_set = [ds_i_array; ds_j_array; ds_k_array];
-csvwrite(append('Results/dim', num2str(dim), '/node_degrees', tag, '.txt'), node_degrees);
-csvwrite(append('Results/dim', num2str(dim), '/node_degrees_set', tag, '.txt'), node_degrees_set);
+csvwrite(append('Results', '/node_degrees', tag, '.txt'), node_degrees);
+csvwrite(append('Results', '/node_degrees_set', tag, '.txt'), node_degrees_set);
 
 limit_er_ij = 1./d_i_array + 1./d_j_array;
 limit_er_ik = 1./d_i_array + 1./d_k_array;
@@ -142,7 +157,6 @@ figure()
 plot(num_samples_grid, er_ratio)
 hold on
 plot(num_samples_grid, ers_ratio)
-plot([num_samples_grid(1), num_samples_grid(end)],[0.537, 0.537])
 legend('R ratio', 'RS ratio')
 
 
@@ -199,15 +213,15 @@ function S = schur_comp(M, indices)
     S = A - B * DC;
 end
 
-function save_metadata(source_radius, kernel_bandwidth, dim)
+function save_metadata(source_radius, kernel_bandwidth)
     metadata = [source_radius, kernel_bandwidth];
     cHeader = {'source_radius' 'kernel_bandwidth'}; %dummy header
     commaHeader = [cHeader;repmat({','}, 1, numel(cHeader))]; %insert commaas
     commaHeader = commaHeader(:)';
     textHeader = cell2mat(commaHeader); %cHeader in text with commas
 
-    fid = fopen(append('Results/dim', num2str(dim), '/metadata', '.txt'),'w'); 
+    fid = fopen(append('Results', '/metadata', '.txt'),'w'); 
     fprintf(fid,'%s\n', textHeader);
     fclose(fid);
-    dlmwrite(append('Results/dim', num2str(dim), '/metadata', '.txt'), metadata, '-append');
+    dlmwrite(append('Results', '/metadata', '.txt'), metadata, '-append');
 end

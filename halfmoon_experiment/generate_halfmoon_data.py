@@ -49,7 +49,6 @@ def save_to_file(x_i, x_j, x_k, x_p, halfmoon, background, factor, filename):
     results['background'] = list(background)
     path = os.path.join('Data', filename+ f'_factor{factor}' + '.mat')
     Path(os.path.join('Data')).mkdir(parents=True, exist_ok=True)
-
     sci_io.savemat(path, results)
 
 def plot_dataset(halfmoon, refcurve, x_i, x_j, x_k, x_p, factor, filename):

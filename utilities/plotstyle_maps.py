@@ -119,3 +119,48 @@ def get_names_map():
     algo_name_map['rel_dev_rsip'] = r'$|R^s_{ip}-\gamma^s_{ip}|/R^s_{ip}$'
 
     return algo_name_map
+
+
+
+# Numbered
+
+
+def get_marker_map_numbered():
+    marker_map = {}
+    marker_map['rs12'] = 'o'
+    marker_map['rs13'] = 's'
+    marker_map['rs14'] = 'd'
+    marker_map['rs15']  = 'v'
+    return marker_map
+
+def get_color_maps_numbered():
+    colors = get_color_map_selection()
+    cmap = {}
+    cmap['rs12'] = colors['color_pink']
+    cmap['rs13'] = colors['color_darkgreen']
+    cmap['rs14'] = colors['color_darkgray']
+    cmap['rs15'] = colors['color_darkblue']
+    return cmap
+
+def get_dash_map_numbered():
+    # dashes=(dash_len, spacing)
+    dash_map = {}
+
+    dash_map['rs12'] = (2, 2)
+    dash_map['rs13'] = (4, 2)
+    dash_map['rs14'] = (4, 2, 1, 2, 1, 2)
+    dash_map['rs15'] = (3, 1, 1, 1, 1, 1)
+    return dash_map
+
+def get_names_map_numbered():
+    algo_name_map = {}
+    algo_name_map['rs12'] = r'$R^s_{12}$'
+    algo_name_map['rs13'] = r'$R^s_{13}$'
+    algo_name_map['rs14'] = r'$R^s_{14}$'
+    algo_name_map['rs15'] = r'$R^s_{15}$'
+
+    algo_name_map['r12'] = r'$R_{12}$'
+    algo_name_map['r13'] = r'$R_{13}$'
+    algo_name_map['r14'] = r'$R_{14}$'
+    algo_name_map['r15'] = r'$R_{15}$'
+    return algo_name_map

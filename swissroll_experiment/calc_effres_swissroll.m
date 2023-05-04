@@ -129,7 +129,6 @@ csvwrite(append('Results', '/dim', num2str(dim), '/node_degrees_set', tag, '.txt
 
 
 % Functions
-
 function X = generate_1D_data_include(Xold, N)
     rng(1);
     [Nold, ~] = size(Xold);

@@ -12,17 +12,16 @@ plt.style.use(CONFIG_MATPLOTSTYLE_PATH)
 from utilities.plotstyle_maps import get_assigned_color_maps, get_dash_map_models, \
     get_marker_map_models, get_names_map, get_color_map_selection
 
-class VisualizeSwissRollExp():
-    def __init__(self, dim, tag):
-        self.dim = dim
+class VisualizeDumbbellExp():
+    def __init__(self, tag):
         self.tag = tag
-        self.folder_name = os.path.join('Figures', f'dim{dim}')
+        self.data_folder = os.path.join(ROOT_DIR, 'dumbbell_experiment', 'Results')
+        self.folder_name = os.path.join('Figures')
         Path(self.folder_name).mkdir(parents=True, exist_ok=True)
 
         self.er = None
         self.ers = None
         self.num_samples_grid = None
-        self.reference_line = [0.537, 0.537]  # Ratio geodisk distances d_s(i,j)/d_s(i,k)
 
         self.assigned_color_maps = get_assigned_color_maps()
         self.dash_map_models = get_dash_map_models()
@@ -30,15 +29,13 @@ class VisualizeSwissRollExp():
         self.names_map = get_names_map()
 
     def load_data(self):
-        folder = os.path.join(ROOT_DIR, 'swissroll_experiment', 'Results', f'dim{self.dim}')
+        self.er = np.loadtxt(os.path.join(self.data_folder, f'er_{self.tag}.txt'), delimiter=',')
+        self.ers = np.loadtxt(os.path.join(self.data_folder, f'ers_{self.tag}.txt'), delimiter=',')
 
-        self.er = np.loadtxt(os.path.join(folder, f'er_{self.tag}.txt'), delimiter=',')
-        self.ers = np.loadtxt(os.path.join(folder, f'ers_{self.tag}.txt'), delimiter=',')
+        self.num_samples_grid = np.loadtxt(os.path.join(self.data_folder, f'num_samples_grid_{self.tag}.txt'), delimiter=',')
 
-        self.num_samples_grid = np.loadtxt(os.path.join(folder, f'num_samples_grid_{self.tag}.txt'), delimiter=',')
-
-        self.d = np.loadtxt(os.path.join(folder, f'node_degrees_{self.tag}.txt'), delimiter=',')
-        self.ds = np.loadtxt(os.path.join(folder, f'node_degrees_set_{self.tag}.txt'), delimiter=',')
+        self.d = np.loadtxt(os.path.join(self.data_folder, f'node_degrees_{self.tag}.txt'), delimiter=',')
+        self.ds = np.loadtxt(os.path.join(self.data_folder, f'node_degrees_set_{self.tag}.txt'), delimiter=',')
 
     def calc_limits(self):
         self.limit_d = 1 / self.d[0, :] + 1 / self.d[1:, :]
@@ -98,16 +95,15 @@ class VisualizeSwissRollExp():
                  dashes=self.dash_map_models['rsik'],
                  label=self.names_map['lim_rsik'])
 
-        #plt.legend(bbox_to_anchor=(0.6, 0.5), ncol=2) # 3d scaling
-        plt.legend(bbox_to_anchor=(0.65, 0.65), ncol=2) # 3d no_scaling
+        plt.legend(bbox_to_anchor=(0.8, 0.5), ncol=2)
         plt.yscale('log')
         plt.xlabel('Number of samples')
         plt.ylabel('Effective resistance')
         plt.tight_layout()
 
-        filename = 'effres'
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}' + '.pdf'), format='pdf')
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}' +  '.eps'), format='eps')
+        filename = 'dumbbell_effres'
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}' + '.pdf'), format='pdf')
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}' +  '.eps'), format='eps')
 
 
     def plot_ratios(self):
@@ -130,18 +126,16 @@ class VisualizeSwissRollExp():
                  color=self.assigned_color_maps['rsij'],
                  dashes=self.dash_map_models['rsij'],
                  label=self.names_map['ratio_rs_lim_ij_ik'])
-
-        plt.plot([self.num_samples_grid[0], self.num_samples_grid[-1]], self.reference_line,
-                 dashes=self.dash_map_models['refline1'],
-                 color=self.assigned_color_maps['refline1'])
-        plt.legend(bbox_to_anchor=(0.8, 0.4), ncol=2)
+        #plt.yscale('log')
+        plt.legend(bbox_to_anchor=(0.8, 0.5), ncol=2)
         plt.xlabel('Number of samples')
         plt.ylabel('Effective resistance ratio')
         plt.tight_layout()
 
-        filename = 'ratio_er'
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}' + '.pdf'), format='pdf')
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}' +  '.eps'), format='eps')
+
+        filename = 'dumbbell_ratio_er'
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}' + '.pdf'), format='pdf')
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}' +  '.eps'), format='eps')
 
     def plot_rel_dev(self):
         plt.figure()
@@ -166,25 +160,25 @@ class VisualizeSwissRollExp():
                  color=self.assigned_color_maps['rsik'],
                  marker=self.marker_map_models['rsik'],
                  dashes=self.dash_map_models['rsik'])
-        plt.yscale('log')
+        #plt.yscale('log')
         plt.xlabel('Number of samples')
         plt.ylabel('Relative deviation')
         plt.legend(bbox_to_anchor=(0.7, 0.4))
         plt.tight_layout()
 
-        filename = 'rel_dev'
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}'+ '.pdf'), format='pdf')
-        plt.savefig(os.path.join(self.folder_name, filename + f'_{self.tag}'+ '.eps'), format='eps')
+        filename = 'dumbbell_rel_dev'
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}'+ '.pdf'), format='pdf')
+        plt.savefig(os.path.join(self.folder_name, filename + f'_epscov_{self.tag}'+ '.eps'), format='eps')
 
 
 if __name__ == '__main__':
-    tag = 'no_scaling'
-    dim = 3
+    tag = 'uniform_scaling'
+    #tag = 'density_scaling'
 
-    visualizeSwissRollExp = VisualizeSwissRollExp(dim, tag)
-    visualizeSwissRollExp.load_data()
-    visualizeSwissRollExp.calc_quantities()
-    visualizeSwissRollExp.plot_effres()
-    visualizeSwissRollExp.plot_ratios()
-    visualizeSwissRollExp.plot_rel_dev()
+    visualizeDumbbellExp = VisualizeDumbbellExp(tag)
+    visualizeDumbbellExp.load_data()
+    visualizeDumbbellExp.calc_quantities()
+    visualizeDumbbellExp.plot_effres()
+    visualizeDumbbellExp.plot_ratios()
+    visualizeDumbbellExp.plot_rel_dev()
     plt.show()

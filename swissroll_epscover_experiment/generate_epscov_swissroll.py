@@ -1,7 +1,7 @@
 import matplotlib
 #matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
-from utilities.kernels import select_kernel
+
 from utilities.cover_tree import build_epsilon_covers
 import scipy
 import os
@@ -26,7 +26,7 @@ def save_to_file(centers, indices, densities, filename):
 if __name__ == '__main__':
     special_points = np.array([[0.2, 0.5], [0.6, 0.5], [0.8, 0.5]])
     omega = 12
-    N = 300000
+    N = 3000
     eps = 10**(-4)
     bw = 0.2
     dim = 3
@@ -53,7 +53,7 @@ if __name__ == '__main__':
     idx_point_1 = 1  # np.where(idx == 1)[0][0]
     idx_point_2 = 2  # np.where(idx == 2)[0][0]
 
-    centers_dict, indices_dict, densities_dict = build_epsilon_covers(swissRoll)
+    centers_dict, indices_dict, densities_dict, init_radius = build_epsilon_covers(swissRoll)
 
     for lvl in lvls:
         print("lvl", lvl)
