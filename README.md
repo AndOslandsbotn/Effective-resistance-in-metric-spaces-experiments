@@ -8,4 +8,7 @@ Alexander Cloninger, Yoav Freund and Andreas Oslandsbotn.
 Open `demo/index.html` in a browser, or see it [online](https://andreas.oslandsbotn.com/projects/effective-resistance/).
 It needs no installation. `demo/test.html` compares its numbers with Python (`demo/tools/make_expected.py`).
 
-The scanned clamp is object 051 of the [YCB Object and Model Set](https://www.ycbbenchmarks.com/), CC BY 4.0.
+## Licence
+
+The code is under the [MIT licence](LICENSE). The scanned clamp (`demo/clamp.js`) is not: it is made from object 051 of the
+[YCB Object and Model Set](https://www.ycbbenchmarks.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
