@@ -9,9 +9,12 @@
 <h1>The demo, used by the test</h1>
 <div class="er-demo"></div>
 <script src="er-core.js"></script>
+<script src="er-paint.js"></script>
 <script src="half-moon.js"></script>
 <script src="clamp.js"></script>
+<script src="clamp-closing.js"></script>
 <script src="expected.js"></script>
+<script src="er-closing.js"></script>
 <script src="er-demo.js"></script>
 <script>
   const out = document.getElementById('out');
@@ -57,6 +60,23 @@
     }));
   }
 
+  // The clamp that closes: the resistance here against Python's, and the stored paths must be real ones, of the stored length.
+  {
+    const D = ER_CLOSING, cloud = ER.unpackClosing(D);
+    let worst = 0, longest = 0, wrong = 0, ms = 0;
+    D.openings.forEach((opening, k) => {
+      const t = performance.now(), { value } = ER.closed(cloud, opening, D);
+      ms = Math.max(ms, performance.now() - t);
+      worst = Math.max(worst, off(value, D.resistance[k]));
+      const Y = ER.pose(cloud.X, cloud.side, opening, D), route = D.routes[k];
+      const steps = route.slice(1).map((i, j) => Math.hypot(...[0, 1, 2].map(a => Y[3 * i + a] - Y[3 * route[j] + a])));
+      longest = Math.max(longest, ...steps);
+      wrong = Math.max(wrong, off(steps.reduce((a, b) => a + b), D.path[k]));
+    });
+    report('closing clamp, resistance', worst < 1e-3, `${D.openings.length} openings, off by at most ${worst.toExponential(0)}, at most ${ms.toFixed(0)} ms each`);
+    report('closing clamp, shortest path', wrong < 1e-4 && longest <= D.rho + 1e-9, `off by at most ${wrong.toExponential(0)}, longest edge ${longest.toFixed(3)} of ${D.rho}`);
+  }
+
   // The demo itself: changing example during a calculation must not mix up their numbers.
   const $$ = selector => [...document.querySelectorAll(`.er-demo ${selector}`)];
   let moon, clamp, slider;
@@ -72,7 +92,7 @@
   // The table of values against Python
   const check = (title, name) => {
     const nets = ER_EXPECTED[name], k = Number(slider.value), ratio = ([b, c]) => (c / b).toFixed(2);
-    const rows = $$('.er-demo-numbers tbody:not(.er-demo-ends)').map(body => [...body.rows].slice(1).map(row => row.cells[3].textContent));
+    const rows = $$('#er-demo-1-panel0 .er-demo-numbers tbody:not(.er-demo-ends)').map(body => [...body.rows].slice(1).map(row => row.cells[3].textContent));
     const ok = rows.length === 4 && rows.every((way, w) => way.length > k && way.every((cell, i) => cell === ratio(nets[i].values[w])));
     report(title, ok, `ratios ${rows.map(way => way[k]).join(', ')} on cover ${k + 1} of ${rows[0]?.length}`);
   };
@@ -97,6 +117,14 @@
     clamp.click();
     await ready();
     check('clamp, left half filled before', 'clamp');
+    $$('[role=tab]')[1].click();
+    await wait(500);
+    const closing = $$('#er-demo-1-panel1 input')[0], said = () => $$('#er-demo-1-panel1 dd').map(cell => cell.textContent.replace('\u00a0', ' ')).join(', ');
+    const first = said();
+    closing.value = closing.max;
+    closing.dispatchEvent(new Event('input'));
+    await wait(500);
+    report('second tab', first === '7.5 cm, 17.5 cm, 100 % of open' && said() === '1.0 cm, 1.1 cm, 6 % of open', `${first}; closed ${said()}`);
   };
   addEventListener('DOMContentLoaded', async () => { // when the demo is there
     await demo().catch(error => report('the demo', false, error));
